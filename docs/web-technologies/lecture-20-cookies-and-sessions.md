@@ -74,6 +74,31 @@ stateful by carrying identifying information along with each request, so the ser
 connect separate requests together as belonging to the same visitor. The two main tools
 for this are **cookies** and **sessions**, which you'll often use together.
 
+### Where Can Data Live in the Browser?
+
+Cookies are only one of several places a browser can hold onto data between page loads.
+Before going deeper into cookies specifically, it's worth seeing how they compare to the
+other storage options available in every browser:
+
+| Storage | Size Limit | Lifetime | Sent to Server? | Typical Use |
+|---|---|---|---|---|
+| **Cookies** | ~4 KB | Set via `Expires`/`Max-Age`, or session-only | Yes — with every matching request | Session IDs, auth tokens |
+| **localStorage** | ~5–10 MB | Until explicitly cleared — no expiration | No — stays in the browser | Caching data, saved preferences |
+| **sessionStorage** | ~5–10 MB | Cleared when the tab closes | No — stays in the browser | Per-tab temporary state (form drafts, wizard steps) |
+| **IndexedDB** | Hundreds of MB+ (quota-based) | Until explicitly cleared — no expiration | No — stays in the browser | Large structured data, offline apps |
+
+The one column that sets cookies apart from everything else in this table is **"Sent to
+Server?"** — `localStorage`, `sessionStorage`, and `IndexedDB` are all purely
+client-side; JavaScript has to explicitly read from them and, if the data needs to reach
+the server at all, explicitly send it (for example, in a `fetch` call). A cookie is the
+only one of the four that the *browser itself* attaches to outgoing requests
+automatically, with no JavaScript involved — which is exactly why cookies, not
+`localStorage`, are the tool actually used to carry a session id or auth token back to
+the server on every request. The rest of this lecture focuses on cookies and sessions for
+that reason, but keep this table in mind any time the data you're storing doesn't
+actually need to reach the server at all — `localStorage` or `sessionStorage` is usually
+the simpler, more appropriate choice in that case.
+
 ## Cookies
 
 A **cookie** is a small piece of data (a simple key-value pair, generally limited to
