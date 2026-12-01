@@ -2089,6 +2089,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Routing for GET, POST, PUT, PATCH, DELETE">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ways-to-send-a-response" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ways to Send a Response
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3480,6 +3497,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Routing for GET, POST, PUT, PATCH, DELETE">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ways-to-send-a-response" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ways to Send a Response
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3839,6 +3873,58 @@ it's a convention that other developers, browsers, and tools all rely on. Breaki
 (for example, deleting something on a <code>GET</code> request) can cause surprising bugs, since
 browsers may pre-fetch or cache <code>GET</code> requests.</p>
 </div>
+<h3 id="ways-to-send-a-response">Ways to Send a Response<a class="headerlink" href="#ways-to-send-a-response" title="Permanent link">&para;</a></h3>
+<p>Every handler above ends with <code>res.send(...)</code>, but it's one of several methods on <code>res</code>
+for sending a response back — each suited to a different situation:</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>res.send(data)</code></td>
+<td>Sends text, HTML, a Buffer, or an object — auto-detects the <code>Content-Type</code>.</td>
+<td><code>res.send('Book added')</code></td>
+</tr>
+<tr>
+<td><code>res.json(data)</code></td>
+<td>Always sends JSON, even for a plain string or number.</td>
+<td><code>res.json({ id: 1, title: 'Dune' })</code></td>
+</tr>
+<tr>
+<td><code>res.sendFile(path)</code></td>
+<td>Streams a file from disk as the response body.</td>
+<td><code>res.sendFile(path.join(__dirname, 'report.pdf'))</code></td>
+</tr>
+<tr>
+<td><code>res.redirect(url)</code></td>
+<td>Sends a <code>3xx</code> status telling the browser to request a different URL.</td>
+<td><code>res.redirect('/login')</code></td>
+</tr>
+<tr>
+<td><code>res.sendStatus(code)</code></td>
+<td>Sets the status code <strong>and</strong> sends its standard text as the body.</td>
+<td><code>res.sendStatus(404)</code> → body <code>"Not Found"</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>res.send(data)</code> is the most general of these — pass it a string and it sends
+<code>text/html</code>; pass it a plain object or array and it actually sends JSON anyway (setting
+<code>Content-Type: application/json</code> for you), which is why <code>res.json(...)</code> and
+<code>res.send(...)</code> look interchangeable for an object in casual code. Prefer <code>res.json(...)</code>
+when you specifically mean "this is an API response," since it communicates that intent
+to the next person reading the route, and it still sends JSON correctly even if you pass
+it something unusual, like a bare string or number, that <code>res.send</code> would instead treat
+as plain text.</p>
+<p>Each of these can also be chained after <code>.status(code)</code> to send a non-<code>200</code> status with
+the response: <code>res.status(201).json(newBook)</code> for a successful creation, or
+<code>res.status(404).json({ error: 'Book not found' })</code> for a failure — the lecture's
+<a href="#404-and-centralized-error-routes">404 and Centralized Error Routes</a> section below builds
+on exactly this pattern.</p>
 <h2 id="route-parameters-and-query-strings">Route Parameters and Query Strings<a class="headerlink" href="#route-parameters-and-query-strings" title="Permanent link">&para;</a></h2>
 <p>Two different ways of getting extra information out of a URL, and it's important not to
 confuse them.</p>
@@ -4195,7 +4281,7 @@ swallow requests meant for routes defined below them.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="October 22, 2026 21:11:27 UTC">October 22, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 1, 2026 05:08:47 UTC">December 1, 2026</span>
   </span>
 
     
