@@ -122,6 +122,34 @@ app.listen(3000, () => console.log('Server running on port 3000'));
     (for example, deleting something on a `GET` request) can cause surprising bugs, since
     browsers may pre-fetch or cache `GET` requests.
 
+### Ways to Send a Response
+
+Every handler above ends with `res.send(...)`, but it's one of several methods on `res`
+for sending a response back — each suited to a different situation:
+
+| Call | What it does | Example |
+|---|---|---|
+| `res.send(data)` | Sends text, HTML, a Buffer, or an object — auto-detects the `Content-Type`. | `res.send('Book added')` |
+| `res.json(data)` | Always sends JSON, even for a plain string or number. | `res.json({ id: 1, title: 'Dune' })` |
+| `res.sendFile(path)` | Streams a file from disk as the response body. | `res.sendFile(path.join(__dirname, 'report.pdf'))` |
+| `res.redirect(url)` | Sends a `3xx` status telling the browser to request a different URL. | `res.redirect('/login')` |
+| `res.sendStatus(code)` | Sets the status code **and** sends its standard text as the body. | `res.sendStatus(404)` → body `"Not Found"` |
+
+`res.send(data)` is the most general of these — pass it a string and it sends
+`text/html`; pass it a plain object or array and it actually sends JSON anyway (setting
+`Content-Type: application/json` for you), which is why `res.json(...)` and
+`res.send(...)` look interchangeable for an object in casual code. Prefer `res.json(...)`
+when you specifically mean "this is an API response," since it communicates that intent
+to the next person reading the route, and it still sends JSON correctly even if you pass
+it something unusual, like a bare string or number, that `res.send` would instead treat
+as plain text.
+
+Each of these can also be chained after `.status(code)` to send a non-`200` status with
+the response: `res.status(201).json(newBook)` for a successful creation, or
+`res.status(404).json({ error: 'Book not found' })` for a failure — the lecture's
+[404 and Centralized Error Routes](#404-and-centralized-error-routes) section below builds
+on exactly this pattern.
+
 ## Route Parameters and Query Strings
 
 Two different ways of getting extra information out of a URL, and it's important not to
