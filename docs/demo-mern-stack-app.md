@@ -90,13 +90,63 @@ It deliberately shows **two ways** of building the same thing, so you can compar
 
 ## How the pieces fit together
 
-```mermaid
-flowchart LR
-    B["Browser"] -->|"HTML pages (EJS)<br/>/, /shop, /admin"| E["Express server<br/>port 5000"]
-    B -->|"React app files<br/>/react-admin"| E
-    B -->|"fetch() with JWT<br/>/api/..."| E
-    E -->|"Mongoose"| M[("MongoDB")]
-```
+<figure style="width:100%">
+<svg viewBox="0 0 900 400" style="width:100%;max-width:900px;height:auto" role="img" aria-label="Architecture: the browser talks to one Express server on port 5000 through three routes. Server-rendered pages (EJS, session cookie) return HTML and read MongoDB through Mongoose. The static React build at /react-admin only serves files and never touches the database. The REST API at /api receives fetch calls from the React app with a JWT in the x-auth-token header, returns JSON and reads MongoDB through Mongoose." fill="currentColor" font-size="14">
+<defs>
+<marker id="a1-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d9488"/></marker>
+<marker id="a1-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker>
+<marker id="a1-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker>
+</defs>
+<rect x="20" y="40" width="210" height="340" rx="14" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
+<text x="125" y="64" text-anchor="middle" font-size="16" font-weight="700">Browser</text>
+<rect x="35" y="90" width="180" height="70" rx="8" fill="#0d9488" fill-opacity="0.12" stroke="#0d9488" stroke-width="1.5"/>
+<text x="125" y="119" text-anchor="middle" font-size="15" font-weight="700">HTML pages</text>
+<text x="125" y="139" text-anchor="middle" font-size="13" fill-opacity="0.8">storefront + EJS admin</text>
+<rect x="35" y="195" width="180" height="165" rx="8" fill="#6366f1" fill-opacity="0.12" stroke="#6366f1" stroke-width="1.5"/>
+<text x="125" y="225" text-anchor="middle" font-size="15" font-weight="700">React admin</text>
+<text x="125" y="246" text-anchor="middle" font-size="13" fill-opacity="0.8">JavaScript running</text>
+<text x="125" y="261" text-anchor="middle" font-size="13" fill-opacity="0.8">inside the browser</text>
+<text x="125" y="302" text-anchor="middle" font-size="13" fill-opacity="0.8">keeps the login token</text>
+<text x="125" y="317" text-anchor="middle" font-size="13" fill-opacity="0.8">in localStorage and</text>
+<text x="125" y="332" text-anchor="middle" font-size="13" fill-opacity="0.8">sends it with each call</text>
+<rect x="370" y="40" width="320" height="340" rx="14" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
+<text x="530" y="64" text-anchor="middle" font-size="16" font-weight="700">Express server · port 5000</text>
+<rect x="390" y="90" width="280" height="70" rx="8" fill="#0d9488" fill-opacity="0.12" stroke="#0d9488" stroke-width="1.5"/>
+<text x="530" y="112" text-anchor="middle" font-size="15" font-weight="700">Server-rendered pages</text>
+<text x="530" y="130" text-anchor="middle" font-size="14" font-family="ui-monospace, Consolas, monospace">/  /shop  /cart  /admin</text>
+<text x="530" y="148" text-anchor="middle" font-size="13" fill-opacity="0.8">EJS views · session cookie</text>
+<rect x="390" y="195" width="280" height="70" rx="8" fill="#d97706" fill-opacity="0.12" stroke="#d97706" stroke-width="1.5"/>
+<text x="530" y="217" text-anchor="middle" font-size="15" font-weight="700">Static React build</text>
+<text x="530" y="235" text-anchor="middle" font-size="14" font-family="ui-monospace, Consolas, monospace">/react-admin</text>
+<text x="530" y="253" text-anchor="middle" font-size="13" fill-opacity="0.8">files from react-app/dist</text>
+<rect x="390" y="290" width="280" height="70" rx="8" fill="#6366f1" fill-opacity="0.12" stroke="#6366f1" stroke-width="1.5"/>
+<text x="530" y="312" text-anchor="middle" font-size="15" font-weight="700">REST API (JSON)</text>
+<text x="530" y="330" text-anchor="middle" font-size="14" font-family="ui-monospace, Consolas, monospace">/api/*</text>
+<text x="530" y="348" text-anchor="middle" font-size="13" fill-opacity="0.8">JWT checked by apiAuth</text>
+<line x1="217" y1="125" x2="388" y2="125" stroke="#0d9488" stroke-width="2" marker-start="url(#a1-teal)" marker-end="url(#a1-teal)"/>
+<text x="303" y="116" text-anchor="middle" font-size="13">GET /shop + cookie</text>
+<text x="303" y="142" text-anchor="middle" font-size="13" fill-opacity="0.75">HTML comes back</text>
+<line x1="217" y1="230" x2="388" y2="230" stroke="#d97706" stroke-width="2" marker-start="url(#a1-amber)" marker-end="url(#a1-amber)"/>
+<text x="303" y="221" text-anchor="middle" font-size="13">GET /react-admin</text>
+<text x="303" y="247" text-anchor="middle" font-size="13" fill-opacity="0.75">JS + CSS, once</text>
+<line x1="217" y1="325" x2="388" y2="325" stroke="#6366f1" stroke-width="2" marker-start="url(#a1-indigo)" marker-end="url(#a1-indigo)"/>
+<text x="303" y="316" text-anchor="middle" font-size="13">fetch + x-auth-token</text>
+<text x="303" y="342" text-anchor="middle" font-size="13" fill-opacity="0.75">JSON comes back</text>
+<line x1="672" y1="125" x2="778" y2="125" stroke="#0d9488" stroke-width="2" marker-start="url(#a1-teal)" marker-end="url(#a1-teal)"/>
+<text x="735" y="116" text-anchor="middle" font-size="13">Mongoose</text>
+<line x1="672" y1="325" x2="778" y2="325" stroke="#6366f1" stroke-width="2" marker-start="url(#a1-indigo)" marker-end="url(#a1-indigo)"/>
+<text x="735" y="316" text-anchor="middle" font-size="13">Mongoose</text>
+<text x="735" y="234" text-anchor="middle" font-size="13" font-style="italic" fill-opacity="0.65">no database</text>
+<path d="M780,105 V345 A50,14 0 0 0 880,345 V105 A50,14 0 0 0 780,105 Z" fill="currentColor" fill-opacity="0.07" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.5"/>
+<path d="M780,105 A50,14 0 0 0 880,105" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.5"/>
+<text x="830" y="200" text-anchor="middle" font-size="16" font-weight="700">MongoDB</text>
+<text x="830" y="232" text-anchor="middle" font-size="13" fill-opacity="0.8">users</text>
+<text x="830" y="249" text-anchor="middle" font-size="13" fill-opacity="0.8">categories</text>
+<text x="830" y="266" text-anchor="middle" font-size="13" fill-opacity="0.8">products</text>
+<text x="830" y="283" text-anchor="middle" font-size="13" fill-opacity="0.8">orders</text>
+</svg>
+<figcaption>One Express server answers three kinds of request. Only the page routes and the API reach MongoDB; the React build is just files that the browser runs.</figcaption>
+</figure>
 
 Everything runs from **one Express server on one port**. The React app is built into static
 files, and Express serves them under `/react-admin`; from there the React code calls the same
@@ -105,6 +155,63 @@ server's `/api` routes. You will see this in three places:
 - `web-app/server.js` — serves `react-app/dist` at `/react-admin`
 - `web-app/react-app/vite.config.js` and `src/App.jsx` — tell React it lives under `/react-admin`
 - `web-app/react-app/src/services/api.js` — calls `/api/...` and adds the JWT to every request
+
+### How the React admin logs in
+
+The EJS pages remember you with a **session cookie**. The React admin has no cookie, so it
+carries a **JWT** (a signed token) and sends it with every API call:
+
+<figure style="width:100%">
+<svg viewBox="0 0 900 650" style="width:100%;max-width:900px;height:auto" role="img" aria-label="Sequence diagram of the React admin login. Step 1, log in once: React posts email and password to /api/auth; Express finds the user in MongoDB, compares the password hash with bcrypt, signs a JWT containing id and role, and returns the token; React saves it in localStorage and decodes the role. Step 2, every later request: React sends GET /api/products with the x-auth-token header; the apiAuth middleware verifies the signature and checks that the role is admin; only then does Express query MongoDB and return JSON." fill="currentColor" font-size="14">
+<defs>
+<marker id="a2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="a2-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker>
+</defs>
+<line x1="140" y1="62" x2="140" y2="640" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="3 5"/>
+<line x1="450" y1="62" x2="450" y2="640" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="3 5"/>
+<line x1="760" y1="62" x2="760" y2="640" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="3 5"/>
+<rect x="40" y="16" width="200" height="46" rx="8" fill="#6366f1" fill-opacity="0.12" stroke="#6366f1" stroke-width="1.5"/>
+<text x="140" y="36" text-anchor="middle" font-size="15" font-weight="700">React admin</text>
+<text x="140" y="52" text-anchor="middle" font-size="13" fill-opacity="0.8">in the browser</text>
+<rect x="350" y="16" width="200" height="46" rx="8" fill="#0d9488" fill-opacity="0.12" stroke="#0d9488" stroke-width="1.5"/>
+<text x="450" y="36" text-anchor="middle" font-size="15" font-weight="700">Express</text>
+<text x="450" y="52" text-anchor="middle" font-size="13" fill-opacity="0.8">/api routes</text>
+<rect x="660" y="16" width="200" height="46" rx="8" fill="currentColor" fill-opacity="0.07" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.5"/>
+<text x="760" y="36" text-anchor="middle" font-size="15" font-weight="700">MongoDB</text>
+<text x="760" y="52" text-anchor="middle" font-size="13" fill-opacity="0.8">through Mongoose</text>
+<rect x="16" y="76" width="868" height="26" rx="4" fill="currentColor" fill-opacity="0.07"/>
+<text x="28" y="93" font-size="14" font-weight="700">1 · Log in (once)</text>
+<line x1="142" y1="132" x2="446" y2="132" stroke="currentColor" stroke-width="1.8" marker-end="url(#a2-arrow)"/>
+<text x="295" y="123" text-anchor="middle" font-size="13">POST /api/auth  { email, password }</text>
+<line x1="454" y1="176" x2="756" y2="176" stroke="currentColor" stroke-width="1.8" marker-end="url(#a2-arrow)"/>
+<text x="605" y="167" text-anchor="middle" font-size="13">find the user by email</text>
+<line x1="756" y1="212" x2="454" y2="212" stroke="currentColor" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#a2-arrow)"/>
+<text x="605" y="203" text-anchor="middle" font-size="13">user document (with password hash)</text>
+<rect x="320" y="232" width="260" height="44" rx="6" fill="#0d9488" fill-opacity="0.12" stroke="#0d9488" stroke-width="1.5"/>
+<text x="450" y="250" text-anchor="middle" font-size="13" font-family="ui-monospace, Consolas, monospace">bcrypt.compare(password, hash)</text>
+<text x="450" y="266" text-anchor="middle" font-size="13" font-family="ui-monospace, Consolas, monospace">jwt.sign({ id, role }, secret)</text>
+<line x1="446" y1="318" x2="142" y2="318" stroke="#d97706" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#a2-amber)"/>
+<text x="295" y="309" text-anchor="middle" font-size="13" font-weight="700" fill="#d97706">{ token: "eyJhbGci…" }</text>
+<rect x="20" y="338" width="240" height="44" rx="6" fill="#6366f1" fill-opacity="0.12" stroke="#6366f1" stroke-width="1.5"/>
+<text x="140" y="356" text-anchor="middle" font-size="13">save token in localStorage</text>
+<text x="140" y="372" text-anchor="middle" font-size="13">decode payload, read the role</text>
+<rect x="16" y="408" width="868" height="26" rx="4" fill="currentColor" fill-opacity="0.07"/>
+<text x="28" y="425" font-size="14" font-weight="700">2 · Every later request</text>
+<line x1="142" y1="470" x2="446" y2="470" stroke="currentColor" stroke-width="1.8" marker-end="url(#a2-arrow)"/>
+<text x="295" y="461" text-anchor="middle" font-size="13">GET /api/products</text>
+<text x="295" y="489" text-anchor="middle" font-size="13" font-weight="700" fill="#d97706" font-family="ui-monospace, Consolas, monospace">x-auth-token: &lt;JWT&gt;</text>
+<rect x="305" y="508" width="290" height="44" rx="6" fill="#0d9488" fill-opacity="0.12" stroke="#0d9488" stroke-width="1.5"/>
+<text x="450" y="526" text-anchor="middle" font-size="13" font-weight="700">apiAuth middleware</text>
+<text x="450" y="542" text-anchor="middle" font-size="13">valid signature and role = admin?</text>
+<line x1="454" y1="582" x2="756" y2="582" stroke="currentColor" stroke-width="1.8" marker-end="url(#a2-arrow)"/>
+<text x="605" y="573" text-anchor="middle" font-size="13">Product.find(…)  only if yes</text>
+<line x1="756" y1="606" x2="454" y2="606" stroke="currentColor" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#a2-arrow)"/>
+<text x="605" y="623" text-anchor="middle" font-size="13">documents</text>
+<line x1="446" y1="634" x2="142" y2="634" stroke="currentColor" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#a2-arrow)"/>
+<text x="295" y="625" text-anchor="middle" font-size="13">JSON  (or 401 if the check failed)</text>
+</svg>
+<figcaption>The password is checked once, at login. After that the signed token is the proof: the server trusts a request only when the token's signature is valid and its role is admin.</figcaption>
+</figure>
 
 ## Run it on your computer
 
