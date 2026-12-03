@@ -23,6 +23,8 @@ filling in reusable templates with real data, using **EJS** as the primary examp
 - Pass data from an Express route into a view and interpolate it into HTML
 - Use loops, conditionals, partials/includes, and layouts inside templates
 - Understand output escaping (basic XSS prevention), form redisplay, and flash messages
+- Build real login and registration forms in EJS, and wire them up to session-based
+  authentication and authorization
 
 ## SSR vs. Client-Side Rendering: A Recap
 
@@ -356,6 +358,165 @@ The message is stored in the session when `req.flash()` is called, read (and
 automatically removed) the very next time a page is rendered, and gone after that — so
 refreshing the `/items` page a second time will not show the message again.
 
+## Session-Based Authentication
+
+Every piece needed to log a real user in is already on the page: EJS forms, form
+redisplay for a rejected submission, and flash messages for a one-time error after a
+redirect. This section puts them together, building on the `express-session` setup from
+Lecture 20 and the `signup.ejs` example above, to register and log in real users.
+
+### `register.ejs` — The Signup Form
+
+This extends the earlier `signup.ejs` with a real password field:
+
+```html
+<!-- views/register.ejs -->
+<form action="/register" method="POST">
+  <% if (errorMessage && errorMessage.length) { %>
+    <p class="error"><%= errorMessage %></p>
+  <% } %>
+
+  <label>Name</label>
+  <input name="name" value="<%= typeof name !== 'undefined' ? name : '' %>">
+
+  <label>Email</label>
+  <input name="email" type="email" value="<%= typeof email !== 'undefined' ? email : '' %>">
+
+  <label>Password</label>
+  <input name="password" type="password">
+
+  <button type="submit">Create Account</button>
+</form>
+```
+
+`errorMessage` comes straight from the `connect-flash` setup above. Just like the
+original `signup.ejs`, `name` and `email` are redisplayed if the submission fails — but
+the password field is always left blank. There's no safe way to "redisplay" a password,
+and doing so would mean holding onto the plain-text value longer than necessary.
+
+### Handling Registration
+
+```javascript
+const bcrypt = require("bcrypt");
+const User = require("./models/user");
+
+app.post("/register", async (req, res) => {
+  const { name, email, password } = req.body;
+
+  const hashed = await bcrypt.hash(password, 10);
+  await User.create({ name, email, password: hashed });
+
+  req.flash("success", "Account created — please log in.");
+  res.redirect("/login");
+});
+```
+
+Only the **bcrypt hash** of the password ever reaches the database — never the plain
+text the user typed. Lecture 25 covers exactly why bcrypt, and how it works, in depth;
+for now, treat `bcrypt.hash(password, 10)` as the standard way to turn a password into
+something safe to store.
+
+### `login.ejs` — The Login Form
+
+```html
+<!-- views/login.ejs -->
+<form action="/login" method="POST">
+  <% if (errorMessage && errorMessage.length) { %>
+    <p class="error"><%= errorMessage %></p>
+  <% } %>
+
+  <label>Email</label>
+  <input name="email" type="email">
+
+  <label>Password</label>
+  <input name="password" type="password">
+
+  <button type="submit">Log In</button>
+</form>
+```
+
+Unlike `register.ejs`, the email is **never** redisplayed here. Echoing a failed login
+attempt's email back to the page is a small information leak — it's best to just show a
+generic error and let the user retype everything.
+
+### Handling Login
+
+```javascript
+app.post("/login", async (req, res) => {
+  const { email, password } = req.body;
+  const user = await User.findOne({ email });
+
+  const valid = user && await bcrypt.compare(password, user.password);
+  if (!valid) {
+    req.flash("error", "Invalid email or password.");
+    return res.redirect("/login");
+  }
+
+  req.session.userId = user._id;
+  req.session.role = user.role;
+  res.redirect("/dashboard");
+});
+```
+
+This is the exact same `req.session` object Lecture 20 introduced — `userId` is the one
+piece of it every protected route below will check for. Notice the error message is
+identical whether the email doesn't exist or the password is wrong; telling an attacker
+*which* one failed would confirm that an account with that email exists at all.
+
+### Authentication: `requireAuth`
+
+**Authentication** asks one question: *is anyone logged in at all?* Repeating
+`if (!req.session.userId) { ... }` at the top of every protected route works, but it's
+easy to forget on a new route. Pulling it into middleware answers the question once:
+
+```javascript
+function requireAuth(req, res, next) {
+  if (!req.session.userId) {
+    req.flash("error", "Please log in first.");
+    return res.redirect("/login");
+  }
+  next();
+}
+
+app.get("/dashboard", requireAuth, (req, res) => {
+  res.render("dashboard", { userId: req.session.userId });
+});
+```
+
+Any route that needs a logged-in user — and only that — just adds `requireAuth` as a
+second argument before its handler.
+
+### Authorization: `requireRole`
+
+**Authorization** asks a second, different question: *is this specific logged-in user
+allowed to do this specific thing?* Being logged in is not the same as being allowed to
+do everything — an ordinary user and an admin are both authenticated, but only one
+should reach an admin-only route:
+
+```javascript
+function requireRole(role) {
+  return (req, res, next) => {
+    if (req.session.role !== role) {
+      return res.status(403).send("Forbidden");
+    }
+    next();
+  };
+}
+
+app.get(
+  "/admin/users",
+  requireAuth,
+  requireRole("admin"),
+  (req, res) => res.render("admin-users")
+);
+```
+
+The two middleware run **in order**: `requireAuth` first (not logged in → redirect to
+`/login`), then `requireRole` (logged in, but wrong role → `403 Forbidden`). This is the
+same pair of checks — and the same two outcomes, `401`-style redirect versus `403` — that
+a later lecture on application security maps explicitly to **authentication vs.
+authorization**.
+
 ## Try It Yourself
 
 1. Build a small Express + EJS app with a `/students` route that renders a list of at
@@ -371,6 +532,10 @@ refreshing the `/items` page a second time will not show the message again.
    a real add/toggle/delete form, and the Post/Redirect/Get pattern explained in full —
    see the [EJS Views and express-ejs-layouts](../tutorials/express/ejs-views-and-layouts.md)
    tutorial.
+4. Add a `logout` route (`req.session.destroy(...)`, then redirect to `/login`) and a
+   `requireGuest` middleware — the mirror image of `requireAuth` — that redirects an
+   *already* logged-in user away from `/login` and `/register` instead of showing them
+   the form again.
 
 ## Key Takeaways
 
@@ -388,3 +553,9 @@ refreshing the `/items` page a second time will not show the message again.
   error message instead of forcing them to start over.
 - **Flash messages** use the session to show a one-time message immediately after a
   redirect, then discard it automatically.
+- Session-based **registration and login** store only a `bcrypt` hash of the password,
+  never the plain text, and set `req.session.userId` (and a `role`) once credentials
+  check out.
+- **Authentication** (`requireAuth`: is anyone logged in?) and **authorization**
+  (`requireRole`: is this user allowed to do this?) are two separate middleware checks,
+  run in that order.
