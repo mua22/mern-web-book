@@ -25,7 +25,7 @@ download, run on your own computer, click through, and then read file by file.
 
 - :material-web: **See it running**
 
-    [shop.usmanlive.com](https://shop.usmanlive.com) — the same code, deployed on a real server.
+    [shop.cuinotes.com](https://shop.cuinotes.com) — the same code, deployed on a real server.
 
     The admin areas are not open to visitors; the screenshots below show them.
 
@@ -59,6 +59,7 @@ It deliberately shows **two ways** of building the same thing, so you can compar
 - **Log in** — as a customer or as an admin
 - **Manage the shop as an admin** — products (with image upload and a **Featured** checkbox), categories, orders and your own password, either in the EJS admin or in the React admin
 - **Call the REST API** — with Postman or `curl`
+- **Use the Android app** — a React Native shop and admin app that talks to the same server (see [The Android app](#the-android-app-react-native))
 
 !!! info "Featured products"
     Tick **Featured** on a product (in either admin) and it appears in the *Featured Products*
@@ -87,6 +88,114 @@ It deliberately shows **two ways** of building the same thing, so you can compar
 | Login | Edit a product | Change password |
 |---|---|---|
 | ![The React admin login form with email and password fields and a Sign In button](assets/img/demo-mern-app/06-react-login.png) | ![The Edit Product dialog with name, description, price, category, a Featured switch that is turned on, and an Upload Image button](assets/img/demo-mern-app/09-react-edit-product.png) | ![The Change Password page with Current Password, New Password and Confirm New Password fields](assets/img/demo-mern-app/10-react-change-password.png) |
+
+## The Android app (React Native)
+
+The same shop also has a **mobile app** in the `mobile-app/` folder. It is written in
+**React Native with Expo, in plain JavaScript (no TypeScript)**, and it talks to the very same
+Express server. It has two separate sections:
+
+| Section | Who uses it | Which API it calls |
+|---|---|---|
+| **Shop** — Home, Shop, Cart, Account | Customers | **New** routes under `/api/shop` |
+| **Admin area** — Dashboard, Products, Categories, Orders, Settings | Shop administrators | The **same** routes as the React admin: `/api/auth`, `/api/products`, `/api/categories`, `/api/orders` |
+
+The release build points at [shop.usmanlive.com](https://shop.usmanlive.com). The logo,
+splash screen and the four onboarding slides are part of the app (the intro is shown only on
+the first launch).
+
+**Splash screen and onboarding**
+
+![The app logo splash screen followed by the first onboarding slides](assets/img/demo-mern-app/mobile-01-intro.png)
+
+**Shop section** — home, searchable product list, product details and cart
+
+![Home screen with featured products, shop list with search and category chips, a product detail page and the cart](assets/img/demo-mern-app/mobile-02-shop.png)
+
+![Login, checkout, my orders and account screens](assets/img/demo-mern-app/mobile-03-account.png)
+
+**Admin area** — opened from *Account → Admin area*; only administrator accounts get in
+
+![Admin login, dashboard, product list and the edit-product form with a Featured switch](assets/img/demo-mern-app/mobile-04-admin.png)
+
+![Categories, orders with status chips, and the settings screen](assets/img/demo-mern-app/mobile-05-admin-more.png)
+
+!!! note "Test data"
+    The screenshots were taken on an Android emulator against a local copy of the server filled
+    with the seeder's sample data, not against the live shop.
+
+### The new API routes
+
+The admin area needed nothing new on the server. The customer side needed a few routes, added in
+`web-app/routes/api/shop.js`. They use a small middleware, `middlewares/userAuth.js`, which
+checks the JWT like `apiAuth.js` does but lets **any** logged-in user through, not only admins.
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | `/api/shop/register` | – | Create a customer account (the role is always `user`) |
+| POST | `/api/shop/login` | – | Log in, returns `{ token, user }` |
+| GET | `/api/shop/me` | user | Who am I? Used to check a saved token |
+| GET | `/api/shop/home` | – | Categories and featured products |
+| GET | `/api/shop/products` | – | List with `?category=<slug>&search=<text>&page=<n>` |
+| GET | `/api/shop/products/:id` | – | One product |
+| POST | `/api/shop/orders` | user | Place an order; **prices are read from the database**, never trusted from the phone |
+| GET | `/api/shop/orders` | user | The logged-in user's own orders |
+
+You can try the public ones straight away:
+
+```bash
+curl https://shop.usmanlive.com/api/shop/home
+curl "https://shop.usmanlive.com/api/shop/products?search=dress&page=1"
+```
+
+### Run it on your computer
+
+You need Node.js 20.19 or newer and the Express server from the previous section running with
+seeded data.
+
+```bash
+cd mobile-app
+npm install
+npx expo start
+```
+
+Scan the QR code with the **Expo Go** app on your phone, or press `a` to open an Android
+emulator. By default the app talks to the live server; to use your own server, set
+`EXPO_PUBLIC_API_URL` first. In the Android emulator the computer itself is called `10.0.2.2`:
+
+```powershell
+$env:EXPO_PUBLIC_API_URL = "http://10.0.2.2:5000"
+npx expo start
+```
+
+### Build the APK
+
+```bash
+cd mobile-app
+npm install
+npx expo prebuild --platform android      # generates the android/ folder from app.json
+cd android
+./gradlew assembleRelease                 # Windows: gradlew.bat assembleRelease
+```
+
+The finished file is `android/app/build/outputs/apk/release/app-release.apk`. It is signed with
+the debug key Expo generates, which is fine for a class demo; the Play Store needs your own key.
+
+!!! tip "Windows: path too long"
+    If the build stops with `Filename longer than 260 characters`, copy the project to a short
+    folder such as `D:\ma` and build there.
+
+### What to read first
+
+| File | What to notice |
+|---|---|
+| `src/api.js` | Every network call goes through one small `fetch` helper that adds the `x-auth-token` header |
+| `src/context/AuthContext.js` | How a JWT is saved with AsyncStorage and checked with `GET /api/shop/me` on start-up |
+| `src/navigation/index.js` | One file describes the whole app: two tab bars (shop and admin) inside one stack |
+| `src/screens/admin/ProductFormScreen.js` | Uploading a photo with `FormData`, the same multipart request the web admin sends |
+
+Every folder in the repository now has its own `README.md` explaining its files and the
+packages they use.
 
 ## How the pieces fit together
 
@@ -334,6 +443,8 @@ A suggested reading order, matched to the topics in this book:
 | JWT & REST API | `web-app/routes/api/`, `middlewares/apiAuth.js` | Token check and the admin role |
 | File uploads | `web-app/routes/admin/products.js` | `multer` configuration |
 | React app | `web-app/react-app/src/App.jsx`, `pages/ProductList.jsx` | Routes, state, `axios` calls |
+| React Native app | `mobile-app/src/navigation/index.js`, `src/api.js` | Two sections in one app, one fetch helper |
+| Customer API for mobile | `web-app/routes/api/shop.js` | Prices come from the database, not the client |
 | Configuration | `web-app/config/` | Defaults in a file, secrets in environment variables |
 
 !!! example "Try this"
