@@ -104,6 +104,13 @@ The release build points at [shop.cuinotes.com](https://shop.cuinotes.com). The 
 splash screen and the four onboarding slides are part of the app (the intro is shown only on
 the first launch).
 
+[:fontawesome-brands-android: Download the Android app (APK, about 45 MB)](https://shop.cuinotes.com/downloads/mern-shop.apk){ .md-button .md-button--primary }
+
+Android 7 or newer, 64-bit phones and emulators. Open the file on your phone and, if Android asks,
+allow installing apps from your browser or file manager. You can also get the same file from the
+shop's home page at [shop.cuinotes.com](https://shop.cuinotes.com), or from the
+[`mobile-app` folder on GitHub](https://github.com/mua22/mern-fullstack-ecommerce-boilerplate/tree/main/mobile-app).
+
 **Splash screen and onboarding**
 
 ![The app logo splash screen followed by the first onboarding slides](assets/img/demo-mern-app/mobile-01-intro.png)
