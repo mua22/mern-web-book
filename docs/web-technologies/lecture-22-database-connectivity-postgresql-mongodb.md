@@ -21,7 +21,7 @@ primary example and PostgreSQL (a relational database) as a point of comparison.
 - Compare the relational (PostgreSQL) and document (MongoDB) data models
 - Learn how to choose the right database for a given project
 - Set up a database connection, understand connection strings, and connection pooling
-- Perform CRUD operations from server-side code in both MongoDB and PostgreSQL
+- Perform CRUD operations from server-side code, mainly through Mongoose, with a PostgreSQL comparison
 - Design collections/schemas and add basic validation
 - Use environment variables safely and handle database errors properly
 
@@ -147,8 +147,11 @@ application's needs. Some practical guidelines:
 
 To talk to a database, your Node.js server needs a **driver** — a library that knows how
 to speak that database's network protocol. For MongoDB, that's the official `mongodb`
-package (or `mongoose`, which we cover in the next lecture). For PostgreSQL, it's the
-`pg` package.
+package — but this lecture reaches straight for **Mongoose**, the ODM (Object Data
+Modeling library) that nearly every real MERN project uses in practice instead of the
+raw driver, since it's what you'll actually be writing day to day. Lecture 23 covers the
+full ORM/ODM pattern — Mongoose included — in much more depth. For PostgreSQL, the
+driver is the `pg` package.
 
 A **connection string** (or URI) is a single string that packs together everything needed
 to reach the database: protocol, host, port, database name, and credentials.
@@ -189,23 +192,32 @@ console.log(process.env.MONGO_URI); // reads the value from .env
     repository — even a private one — is one of the most common causes of security
     breaches in student and professional projects alike.
 
-### Connecting to MongoDB
+### Connecting with Mongoose
 
 ```javascript
-const { MongoClient } = require("mongodb");
+const mongoose = require("mongoose");
 require("dotenv").config();
 
-const client = new MongoClient(process.env.MONGO_URI);
+mongoose.connect(process.env.MONGO_URI)
+  .then(() => console.log("Connected to MongoDB"))
+  .catch(console.error);
 
-async function main() {
-  await client.connect();
-  console.log("Connected to MongoDB");
-  const db = client.db("myAppDB");
-  return db;
-}
+const productSchema = new mongoose.Schema({
+  name: String,
+  price: Number,
+  category: String,
+});
 
-main().catch(console.error);
+const Product = mongoose.model("Product", productSchema);
+
+module.exports = Product;
 ```
+
+`mongoose.connect()` opens the connection once, at startup — the same connection string
+format as the raw driver. `mongoose.Schema()` describes the shape of one kind of
+document; `mongoose.model()` turns that schema into a `Product` object your routes can
+import and query directly, instead of calling `db.collection("products")` by hand on
+every single operation.
 
 ### Connecting to PostgreSQL and Connection Pooling
 
@@ -230,9 +242,10 @@ async function getUsers() {
 ```
 
 !!! note
-    MongoDB's driver also manages a connection pool internally (by default, up to 100
-    connections) even though you only call `client.connect()` once. You rarely need to
-    configure this yourself unless you're tuning a high-traffic production application.
+    MongoDB's driver (and Mongoose, which uses it underneath) also manages a connection
+    pool internally — by default, up to 100 connections — even though you only call
+    `mongoose.connect()` once. You rarely need to configure this yourself unless you're
+    tuning a high-traffic production application.
 
 <div class="cu-svg-diagram" markdown>
 <svg viewBox="0 0 700 300" xmlns="http://www.w3.org/2000/svg">
@@ -268,34 +281,80 @@ async function getUsers() {
 **CRUD** stands for **Create, Read, Update, Delete** — the four basic operations every
 data-driven application performs.
 
-### MongoDB Driver Example
+### Mongoose Example
+
+This example uses the `Product` model from the connection setup above — the same
+e-commerce shape you'd use in a real storefront:
 
 ```javascript
-async function crudDemo(db) {
-  const users = db.collection("users");
+// CREATE
+const newProduct = await Product.create({
+  name: "Wireless Mouse",
+  price: 24.99,
+  category: "Electronics",
+});
 
-  // CREATE
-  const insertResult = await users.insertOne({
-    name: "Ayesha",
-    email: "ayesha@email.com",
-    age: 21,
-  });
-  console.log("Inserted id:", insertResult.insertedId);
+// READ
+const oneProduct = await Product.findOne({ name: "Wireless Mouse" });
+const electronics = await Product.find({ category: "Electronics" });
+const cheapestFirst = await Product
+  .find({ category: "Electronics" })
+  .sort({ price: 1 });
 
-  // READ
-  const oneUser = await users.findOne({ email: "ayesha@email.com" });
-  const allAdults = await users.find({ age: { $gte: 18 } }).toArray();
+// UPDATE
+await Product.findByIdAndUpdate(newProduct._id, { $set: { price: 19.99 } });
 
-  // UPDATE
-  await users.updateOne(
-    { email: "ayesha@email.com" },
-    { $set: { age: 22 } }
-  );
+// UPDATE, if you need the updated document back
+const updated = await Product.findByIdAndUpdate(
+  newProduct._id,
+  { $set: { price: 19.99 } },
+  { new: true } // without this, you get the document as it was BEFORE the update
+);
 
-  // DELETE
-  await users.deleteOne({ email: "ayesha@email.com" });
-}
+// DELETE
+await Product.findByIdAndDelete(newProduct._id);
 ```
+
+Compared to the raw `mongodb` driver, two things stand out: `Product.create()` returns
+the saved document directly — no separate `insertedId` to look up — and `find()` returns
+an array immediately, with no `.toArray()` call needed.
+
+### Express Routes Using Mongoose
+
+A real app doesn't call these methods from a script — it calls them from inside Express
+route handlers, exactly the way the previous lecture's routes called plain functions:
+
+```javascript
+const Product = require("./models/product");
+
+router.get("/products", async (req, res) => {
+  res.json(await Product.find());
+});
+
+router.get("/products/:id", async (req, res) => {
+  const product = await Product.findById(req.params.id);
+  product ? res.json(product) : res.sendStatus(404);
+});
+
+router.post("/products", async (req, res) => {
+  res.status(201).json(await Product.create(req.body));
+});
+
+router.put("/products/:id", async (req, res) => {
+  const opts = { new: true };
+  res.json(await Product.findByIdAndUpdate(req.params.id, req.body, opts));
+});
+
+router.delete("/products/:id", async (req, res) => {
+  await Product.findByIdAndDelete(req.params.id);
+  res.sendStatus(204);
+});
+```
+
+Every handler here follows the same shape: pull something out of `req` (a param, or the
+whole parsed body), hand it straight to a `Product` method, and send whatever comes
+back. There's no `db.collection(...)` anywhere in this file — the model already knows
+which collection it belongs to.
 
 ### PostgreSQL (`pg`) Example
 
@@ -327,34 +386,35 @@ async function crudDemo(pool) {
     Notice the `$1`, `$2` placeholders (PostgreSQL) instead of pasting variables
     directly into the SQL string. Building queries by concatenating strings opens the
     door to **SQL injection**, a serious security vulnerability where an attacker can
-    smuggle their own SQL commands through user input. The MongoDB driver's object-based
-    query syntax (`{ email: someVariable }`) is naturally safer in the same way, as long
-    as you don't build queries from raw, unvalidated strings yourself.
+    smuggle their own SQL commands through user input. Mongoose's object-based query
+    syntax (`{ email: someVariable }`) is naturally safer in the same way, as long as you
+    don't build queries from raw, unvalidated strings yourself.
 
 ## Schema / Collection Design and Validation
 
 Even though MongoDB doesn't force a rigid schema, you should still **plan your document
 structure deliberately** — deciding what fields exist, their types, and whether related
-data should be embedded or referenced. MongoDB also supports optional **schema
-validation** at the database level:
+data should be embedded or referenced. Mongoose schemas give you exactly that structure,
+plus validation, without forcing a rigid table — building on the basic `productSchema`
+from earlier with real validation rules:
 
 ```javascript
-await db.createCollection("users", {
-  validator: {
-    $jsonSchema: {
-      bsonType: "object",
-      required: ["name", "email"],
-      properties: {
-        name: { bsonType: "string" },
-        email: { bsonType: "string", pattern: "^.+@.+$" },
-        age: { bsonType: "int", minimum: 0 },
-      },
-    },
+const productSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  price: { type: Number, required: true, min: 0 },
+  category: {
+    type: String,
+    enum: ["Electronics", "Clothing", "Home", "Books"],
   },
+  inStock: { type: Boolean, default: true },
 });
 ```
 
-In PostgreSQL, structure is enforced automatically through the table definition itself:
+`mongoose.model()` refuses to save a document that fails these rules — `required: true`
+rejects a missing `name`, `min: 0` rejects a negative price, and `enum` rejects any
+category not in the list. This is the same guarantee PostgreSQL gets automatically from
+its table definition — structure is enforced the moment you define the table, rather
+than being something you opt into per schema:
 
 ```sql
 CREATE TABLE users (
@@ -392,9 +452,9 @@ app.post("/api/users", async (req, res) => {
 ## Try It Yourself
 
 1. Install MongoDB locally (or use a free MongoDB Atlas cluster) and connect to it from
-   a small Node.js script using the official `mongodb` driver. Insert three documents
-   into a `products` collection, then write a query that finds only the products with a
-   `price` greater than 10.
+   a small Node.js script using Mongoose. Define a `Product` schema, create three
+   products with `Product.create()`, then write a `Product.find()` query that returns
+   only the products with a `price` greater than 10.
 2. Sketch (on paper or in a comment) how you would model a "blog post with comments"
    feature in both a relational schema (tables + foreign keys) and a MongoDB document
    (with embedded comments). Which approach would you pick, and why?
@@ -410,8 +470,8 @@ app.post("/api/users", async (req, res) => {
   pool** reuses connections instead of opening a new one per query.
 - Keep credentials out of your source code — use **environment variables** and a
   `.env` file (never committed to Git).
-- CRUD (Create, Read, Update, Delete) operations look different in MongoDB (methods like
-  `insertOne`, `find`) versus PostgreSQL (SQL statements via `pool.query`), but the
-  underlying goal is the same.
+- **Mongoose** wraps MongoDB in reusable `Schema`/`Model` objects (`Product.create`,
+  `Product.find`) that Express routes call directly; raw SQL via `pool.query()` reaches
+  the same CRUD goals in PostgreSQL.
 - Always use parameterized queries to prevent SQL injection, and always wrap database
   calls in `try/catch` with sensible error responses.
