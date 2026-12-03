@@ -100,7 +100,7 @@ Express server. It has two separate sections:
 | **Shop** — Home, Shop, Cart, Account | Customers | **New** routes under `/api/shop` |
 | **Admin area** — Dashboard, Products, Categories, Orders, Settings | Shop administrators | The **same** routes as the React admin: `/api/auth`, `/api/products`, `/api/categories`, `/api/orders` |
 
-The release build points at [shop.usmanlive.com](https://shop.usmanlive.com). The logo,
+The release build points at [shop.cuinotes.com](https://shop.cuinotes.com). The logo,
 splash screen and the four onboarding slides are part of the app (the intro is shown only on
 the first launch).
 
@@ -144,8 +144,8 @@ checks the JWT like `apiAuth.js` does but lets **any** logged-in user through, n
 You can try the public ones straight away:
 
 ```bash
-curl https://shop.usmanlive.com/api/shop/home
-curl "https://shop.usmanlive.com/api/shop/products?search=dress&page=1"
+curl https://shop.cuinotes.com/api/shop/home
+curl "https://shop.cuinotes.com/api/shop/products?search=dress&page=1"
 ```
 
 ### Run it on your computer
